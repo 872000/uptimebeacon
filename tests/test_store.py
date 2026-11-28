@@ -55,3 +55,18 @@ def test_get_checks_and_targets(store):
     assert store.targets() == ["api", "web"]
     latest = store.latest_check("api")
     assert latest["ok"] == 0 and latest["status_code"] == 500
+
+
+def test_log_many_maintains_incidents_like_log_check(store):
+    t0 = time.time()
+    store.log_many([
+        ("api", t0, False, None, 503, "unexpected status 503"),
+        ("api", t0 + 60, False, None, 503, "unexpected status 503"),
+        ("api", t0 + 120, True, 90.0, 200, None),
+    ])
+    assert store.open_incidents() == []
+    incidents = store.get_incidents()
+    assert len(incidents) == 1
+    assert incidents[0].started_at == t0
+    assert incidents[0].ended_at == t0 + 120
+    assert len(store.get_checks("api", limit=2)) == 2

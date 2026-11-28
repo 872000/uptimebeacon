@@ -121,6 +121,7 @@ class Store:
 
     def get_checks(self, target: str, since: float | None = None,
                    limit: int | None = None):
+        """Check rows for a target, oldest first, optionally bounded."""
         sql = "SELECT * FROM checks WHERE target = ?"
         args: list = [target]
         if since is not None:
@@ -133,18 +134,21 @@ class Store:
         return self.conn.execute(sql, args).fetchall()
 
     def latest_check(self, target: str):
+        """Most recent check row for a target, or None if never checked."""
         return self.conn.execute(
             "SELECT * FROM checks WHERE target = ? ORDER BY ts DESC LIMIT 1",
             (target,),
         ).fetchone()
 
     def targets(self) -> list[str]:
+        """Names of every target with at least one stored check, sorted."""
         rows = self.conn.execute("SELECT DISTINCT target FROM checks ORDER BY target")
         return [r["target"] for r in rows]
 
     # -- incidents ------------------------------------------------------
     def get_incidents(self, target: str | None = None,
                       since: float | None = None, limit: int = 100) -> list[Incident]:
+        """Incidents newest first, optionally filtered by target/start time."""
         sql = "SELECT * FROM incidents"
         args: list = []
         clauses = []
@@ -161,6 +165,7 @@ class Store:
         return [self._row_to_incident(r) for r in self.conn.execute(sql, args)]
 
     def open_incidents(self, target: str | None = None) -> list[Incident]:
+        """Currently open (unresolved) incidents, newest first."""
         sql = "SELECT * FROM incidents WHERE ended_at IS NULL"
         args: list = []
         if target is not None:
