@@ -22,8 +22,16 @@ def percentile(values: list[float], pct: float) -> float | None:
     return ordered[max(0, min(rank - 1, len(ordered) - 1))]
 
 
+def _require_positive_max_points(max_points: int) -> None:
+    # max_points=0 is not "no points": latencies[-0:] is the whole list,
+    # and sparkline downsampling would divide by it. Reject it clearly.
+    if max_points < 1:
+        raise ValueError(f"max_points must be at least 1, got {max_points}")
+
+
 def latency_stats(rows, max_points: int = 500) -> dict:
     """Rolling latency summary over (successful) check rows."""
+    _require_positive_max_points(max_points)
     latencies = [r["latency_ms"] for r in rows
                  if r["ok"] and r["latency_ms"] is not None]
     recent = latencies[-max_points:]
@@ -58,6 +66,7 @@ def sparkline_points(rows, max_points: int = 60) -> list[tuple[float, float | No
 
     Failed checks are represented as None so the chart shows gaps.
     """
+    _require_positive_max_points(max_points)
     if not rows:
         return []
     # Ceiling division: floor division can overshoot the cap (e.g. 121

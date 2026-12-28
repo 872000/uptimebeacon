@@ -69,3 +69,13 @@ def test_sparkline_points_marks_failures_as_gaps():
     assert pts[1][1] is None
     assert pts[2][1] == 130.0
     assert stats.sparkline_points([]) == []
+
+
+def test_max_points_must_be_positive():
+    rows = _rows([(10, True, 100.0)])
+    with pytest.raises(ValueError, match="max_points"):
+        stats.latency_stats(rows, max_points=0)
+    with pytest.raises(ValueError, match="max_points"):
+        stats.sparkline_points(rows, max_points=0)
+    with pytest.raises(ValueError, match="max_points"):
+        stats.sparkline_points(rows, max_points=-5)
